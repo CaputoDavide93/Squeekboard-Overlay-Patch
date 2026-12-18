@@ -23,10 +23,13 @@ permissions:
   contents: read
 
 env:
-  # Raspberry Pi Archive Signing Key. The key is fetched over HTTPS and refused
-  # unless its fingerprint matches, so nothing is installed from an unverified
-  # source.
-  RPI_KEY_FPR: CF8A1AF502A2AA2D763BAE7E82B129927FA3303E
+  # The Raspberry Pi archive keyring package, pinned by hash. Its bare signing
+  # key alone is refused by Trixie's apt (SHA-1 binding), so the keyring package
+  # is installed instead, and only if its SHA-256 matches. To move to a newer
+  # keyring, take Filename and SHA256 from
+  # archive.raspberrypi.com/debian/dists/trixie/main/binary-arm64/Packages.gz
+  RPI_KEYRING_URL: https://archive.raspberrypi.com/debian/pool/main/r/raspberrypi-archive-keyring/raspberrypi-archive-keyring_2025.1+rpt1_all.deb
+  RPI_KEYRING_SHA256: 2e727149d7acb8cc7f604e66d0049161039c8aa1eaf1175e54f9e69d963d60e4
   DEFAULT_VERSION: 1.43.1-1+rpt1
 
 jobs:
@@ -40,20 +43,16 @@ jobs:
       - name: Configure package sources
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates curl gnupg sudo
-          curl -fsSL https://archive.raspberrypi.com/debian/raspberrypi.gpg.key -o /tmp/rpi.key
-          fpr=$(gpg --show-keys --with-colons /tmp/rpi.key | awk -F: '/^fpr/{print $10; exit}')
-          if [ "$fpr" != "$RPI_KEY_FPR" ]; then
-            echo "Raspberry Pi archive key fingerprint is $fpr, expected $RPI_KEY_FPR" >&2
-            exit 1
-          fi
-          gpg --dearmor < /tmp/rpi.key > /usr/share/keyrings/raspberrypi-archive.gpg
+          apt-get install -y --no-install-recommends ca-certificates curl sudo
+          curl -fsSL "$RPI_KEYRING_URL" -o /tmp/rpi-keyring.deb
+          echo "$RPI_KEYRING_SHA256  /tmp/rpi-keyring.deb" | sha256sum -c -
+          dpkg -i /tmp/rpi-keyring.deb
           cat > /etc/apt/sources.list.d/raspi.sources <<'SRC'
           Types: deb deb-src
           URIs: https://archive.raspberrypi.com/debian/
           Suites: trixie
           Components: main
-          Signed-By: /usr/share/keyrings/raspberrypi-archive.gpg
+          Signed-By: /usr/share/keyrings/raspberrypi-archive-keyring.pgp
           SRC
           sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
           apt-get update
