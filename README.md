@@ -37,7 +37,9 @@ The one trade-off: `OVERLAY` is right for a locked-down kiosk and wrong for a ph
 
 ## 🚀 Quick Start
 
-**You need:** a Raspberry Pi on Raspberry Pi OS (Debian Trixie, arm64) with labwc, `sudo`, and about 30 minutes for the build.
+**You need:** a Raspberry Pi on Raspberry Pi OS (Debian Trixie, arm64) with labwc and `sudo`. Building takes about 30 minutes; the prebuilt package skips that.
+
+**Skip the build:** each [release](https://github.com/CaputoDavide93/Squeekboard-Overlay-Patch/releases) has the patched `squeekboard_*_arm64.deb` and its `SHA256SUMS` attached, built by CI from this repo. Download both, run `sha256sum -c SHA256SUMS`, then go to step 2.
 
 **Install in 3 steps:**
 
@@ -71,6 +73,7 @@ For the input-method environment, the systemd units and going back to stock, fol
 |---|---|---|
 | 👀 | Keyboard above fullscreen | One hunk in `src/panel.c` moves squeekboard from `TOP` to `OVERLAY` |
 | 🛠️ | One-command build | `build.sh` checks prerequisites, fetches the source, applies the patch and builds a `.deb` |
+| 📦 | Prebuilt package | CI builds the arm64 `.deb` with `build.sh` in a clean Trixie container and attaches it, with `SHA256SUMS`, to every release |
 | 🛡️ | Safe to re-run | The script refuses a reversed or already-applied patch and checks the result selects `OVERLAY` |
 | 📆 | Upstream watch | CI applies the patch to upstream and the Raspberry Pi fork every week, so drift shows before you hit it |
 | 🗺️ | Drawn diagrams | Generated SVGs for the layer stack and the input-method chain, checked in CI |
@@ -138,7 +141,10 @@ Rebuilding makes the keyboard visible. Three more pieces make it type, all in [d
 Squeekboard-Overlay-Patch/
 ├── .github/
 │   ├── dependabot.yml          # 🔄 monthly GitHub Actions updates
-│   └── workflows/ci.yml        # 🤖 patch drift, shellcheck, diagrams, docs
+│   └── workflows/
+│       ├── build-deb.yml       # 📦 builds the .deb, attaches it to releases
+│       ├── ci.yml              # 🤖 patch drift, shellcheck, diagrams, docs
+│       └── dependabot-auto-merge.yaml  # 🔄 merges green Dependabot PRs
 ├── docs/
 │   ├── assets/
 │   │   ├── brand/              # 🎨 icon (SVG and 256 px PNG)
@@ -175,6 +181,7 @@ There is no unit-test suite. This repo is a patch and a build script, and CI che
 |---|---|---|
 | 🩹 | `patch -p1 --dry-run` against upstream and the Raspberry Pi fork, then asserts the result selects `OVERLAY` and no longer references `TOP` | A patch that stops applying is worse than none |
 | 🐚 | `shellcheck build.sh` | The script runs `sudo` |
+| 📦 | `build.sh` end to end on an arm64 runner (Debian Trixie), on releases, by hand, and on pull requests that change the build | The package still builds and selects `OVERLAY` |
 | 🗺️ | `python3 tools/gen_diagram.py --check` | Diagrams match the code that draws them |
 | 🧹 | `python3 tools/check_docs.py` | No em or en dashes, every doc is indexed |
 
