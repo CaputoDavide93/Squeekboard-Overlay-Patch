@@ -3,7 +3,7 @@ name: Build .deb
 # Builds the patched squeekboard package for Raspberry Pi OS Trixie (arm64)
 # with build.sh, in a clean Debian Trixie container. Run it by hand from the
 # Actions tab, or publish a release and the .deb plus its SHA256SUMS are
-# attached to it.
+# attached to it. A pull request that changes the build inputs builds too.
 
 on:
   workflow_dispatch:
@@ -13,6 +13,11 @@ on:
         default: 1.43.1-1+rpt1
   release:
     types: [published]
+  pull_request:
+    paths:
+      - build.sh
+      - overlay-layer.patch
+      - .github/workflows/build-deb.yml
 
 permissions:
   contents: read
