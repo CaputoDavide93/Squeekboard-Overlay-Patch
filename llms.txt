@@ -8,7 +8,7 @@ Key facts:
 - Fix: one hunk in src/panel.c changes ZWLR_LAYER_SHELL_V1_LAYER_TOP to ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY.
 - Tested by hand: Raspberry Pi 5 (arm64), Raspberry Pi OS (Debian Trixie), labwc 0.9.x, squeekboard 1.43.1-1+rpt1, TouchKio (Electron) kiosk. Unverified: Raspberry Pi 4, x86, other wlroots compositors, other kiosk apps, releases before Trixie.
 - Tested by CI: the patch applies to upstream and to the Raspberry Pi fork src/panel.c, weekly.
-- Install: run ./build.sh on the Pi (about 15 to 30 minutes on a Pi 5), install the printed .deb with dpkg -i, run sudo apt-mark hold squeekboard, restart the squeekboard user service.
+- Install: download the prebuilt arm64 .deb and SHA256SUMS from a GitHub release, or run ./build.sh on the Pi (about 15 to 30 minutes on a Pi 5), install the printed .deb with dpkg -i, run sudo apt-mark hold squeekboard, restart the squeekboard user service.
 - Typing also needs GTK_IM_MODULE=wayland and QT_IM_MODULE=wayland in the compositor environment, and --enable-wayland-ime on Electron or Chromium apps.
 - Trade-off: OVERLAY can draw above a lock screen. Right for a locked-down kiosk, wrong for a phone or desktop. Packages built with build.sh are unsigned.
 - Not affiliated with the squeekboard, labwc or Raspberry Pi projects.
