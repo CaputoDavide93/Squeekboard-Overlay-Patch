@@ -1,0 +1,98 @@
+name: Build .deb
+
+# Builds the patched squeekboard package for Raspberry Pi OS Trixie (arm64)
+# with build.sh, in a clean Debian Trixie container. Run it by hand from the
+# Actions tab, or publish a release and the .deb plus its SHA256SUMS are
+# attached to it. A pull request that changes the build inputs builds too.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: squeekboard version to build (as apt offers it on Raspberry Pi OS)
+        default: 1.43.1-1+rpt1
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - build.sh
+      - overlay-layer.patch
+      - .github/workflows/build-deb.yml
+
+permissions:
+  contents: read
+
+env:
+  # The Raspberry Pi archive keyring package, pinned by hash. Its bare signing
+  # key alone is refused by Trixie's apt (SHA-1 binding), so the keyring package
+  # is installed instead, and only if its SHA-256 matches. To move to a newer
+  # keyring, take Filename and SHA256 from
+  # archive.raspberrypi.com/debian/dists/trixie/main/binary-arm64/Packages.gz
+  RPI_KEYRING_URL: https://archive.raspberrypi.com/debian/pool/main/r/raspberrypi-archive-keyring/raspberrypi-archive-keyring_2025.1+rpt1_all.deb
+  RPI_KEYRING_SHA256: 2e727149d7acb8cc7f604e66d0049161039c8aa1eaf1175e54f9e69d963d60e4
+  DEFAULT_VERSION: 1.43.1-1+rpt1
+
+jobs:
+  build:
+    name: Build (arm64, Debian Trixie)
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure package sources
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl sudo
+          curl -fsSL "$RPI_KEYRING_URL" -o /tmp/rpi-keyring.deb
+          echo "$RPI_KEYRING_SHA256  /tmp/rpi-keyring.deb" | sha256sum -c -
+          dpkg -i /tmp/rpi-keyring.deb
+          cat > /etc/apt/sources.list.d/raspi.sources <<'SRC'
+          Types: deb deb-src
+          URIs: https://archive.raspberrypi.com/debian/
+          Suites: trixie
+          Components: main
+          Signed-By: /usr/share/keyrings/raspberrypi-archive-keyring.pgp
+          SRC
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          apt-get update
+
+      - name: Build with build.sh
+        env:
+          # The upstream test suite needs a display; the patch only changes
+          # which layer the panel asks for, and build.sh checks that itself.
+          DEB_BUILD_OPTIONS: nocheck
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$(dpkg --print-architecture)" = arm64
+          mkdir -p /tmp/out
+          bash ./build.sh "${VERSION:-$DEFAULT_VERSION}" /tmp/out
+          cd /tmp/out
+          ls squeekboard_*.deb
+          sha256sum ./*.deb > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: squeekboard-overlay-arm64
+          path: |
+            /tmp/out/*.deb
+            /tmp/out/SHA256SUMS
+          if-no-files-found: error
+
+  attach:
+    name: Attach to the release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: squeekboard-overlay-arm64
+          path: out
+      - name: Upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" out/* --repo "${{ github.repository }}" --clobber

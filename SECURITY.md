@@ -25,6 +25,11 @@ credentials, tokens, or environment secrets.
   desktop or phone, prefer the unpatched `TOP` layer.
 - **Packages you build are unsigned.** `dpkg-buildpackage -us -uc` produces an unsigned
   `.deb`. Install only packages you built yourself from source you trust.
+- **Release packages are built by CI, also unsigned.** The `Build .deb` workflow runs
+  `build.sh` in a clean Debian Trixie container. It installs the Raspberry Pi archive
+  keyring only after checking a pinned SHA-256, then lets apt verify every package it
+  fetches. Each release carries `SHA256SUMS`; check it with `sha256sum -c SHA256SUMS`
+  before installing.
 - **Verify before you build.** The patch targets upstream squeekboard source fetched by
   `apt-get source`; confirm you are building the version you intend.
 

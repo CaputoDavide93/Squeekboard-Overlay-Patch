@@ -11,6 +11,8 @@ Install the patched squeekboard on a Raspberry Pi kiosk, then wire up the three 
 
 ## 1. Build the patched package
 
+**Or download it:** each [release](https://github.com/CaputoDavide93/Squeekboard-Overlay-Patch/releases) has `squeekboard_*_arm64.deb` and `SHA256SUMS` attached, built by the `Build .deb` workflow with `build.sh`. Check it with `sha256sum -c SHA256SUMS`, then skip to step 2. The package is unsigned, like one you build yourself.
+
 ```bash
 git clone https://github.com/CaputoDavide93/Squeekboard-Overlay-Patch.git
 cd Squeekboard-Overlay-Patch
@@ -113,5 +115,6 @@ systemctl --user restart squeekboard
 |---|---|
 | Patch applies to upstream and to the Raspberry Pi fork `src/panel.c` | Checked by CI on every push and weekly |
 | `build.sh` passes `shellcheck` | Checked by CI |
+| `build.sh` builds the `.deb` end to end on arm64 Trixie | Checked by the `Build .deb` workflow on releases and on pull requests that change the build |
 | `build.sh` end to end, keyboard visible over the kiosk | Run by the author on the hardware in the [tested table](../README.md#-tested-on). CI does not run it |
 | Other Pi models, other compositors, other kiosk apps | Unverified |
